@@ -1,7 +1,12 @@
+const DEFAULT_LOCATION = "It's okay, I will plan it for you";
+
 const state = {
   date: null,
   time: 'morning',
-  foods: ['Coffee & Dessert'],
+  exactTime: '09:00',
+  foods: [],
+  locations: {},
+  planForMe: false,
 };
 
 const TIME_LABELS = {
@@ -33,6 +38,23 @@ function ordinal(n) {
 function formatDate(d) {
   const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   return `${days[d.getDay()]}, ${MONTHS[d.getMonth()]} ${ordinal(d.getDate())}`;
+}
+
+function formatExactTime(time24) {
+  const [h, m] = time24.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${ampm}`;
+}
+
+function getFoodEmoji(food) {
+  const card = document.querySelector(`.food-card[data-food="${CSS.escape(food)}"]`);
+  return card?.dataset.emoji || '🍽️';
+}
+
+function getLocation(food) {
+  const val = (state.locations[food] || '').trim();
+  return val || DEFAULT_LOCATION;
 }
 
 /* --- Runaway No button --- */
@@ -148,115 +170,232 @@ document.getElementById('cal-next').addEventListener('click', () => {
   renderCalendar();
 });
 
-/* --- Time slots --- */
+/* --- Time slots & exact time --- */
 document.getElementById('time-options').addEventListener('click', (e) => {
   const card = e.target.closest('.time-card');
   if (!card) return;
   document.querySelectorAll('.time-card').forEach((c) => c.classList.remove('selected'));
   card.classList.add('selected');
   state.time = card.dataset.time;
+
+  const defaults = { morning: '09:00', afternoon: '13:00', evening: '18:30', latenight: '21:00' };
+  const timeInput = document.getElementById('exact-time');
+  timeInput.value = defaults[state.time];
+  state.exactTime = timeInput.value;
 });
 
-/* --- Food multi-select --- */
+document.getElementById('exact-time').addEventListener('change', (e) => {
+  state.exactTime = e.target.value;
+});
+
+/* --- Food multi-select + location fields --- */
+function renderLocationFields() {
+  const container = document.getElementById('location-fields');
+  const panel = document.getElementById('locations-panel');
+  container.innerHTML = '';
+
+  if (!state.foods.length) {
+    panel.classList.remove('visible');
+    return;
+  }
+
+  panel.classList.add('visible');
+
+  state.foods.forEach((food) => {
+    const emoji = getFoodEmoji(food);
+    const row = document.createElement('label');
+    row.className = 'location-row';
+    row.innerHTML = `
+      <span class="location-label">${emoji} ${food}</span>
+      <input type="text" placeholder="e.g. Highlands Coffee, District 1" data-food="${food}" value="${state.locations[food] || ''}">
+    `;
+    row.querySelector('input').addEventListener('input', (e) => {
+      state.locations[food] = e.target.value;
+    });
+    container.appendChild(row);
+  });
+}
+
 document.getElementById('food-grid').addEventListener('click', (e) => {
   const card = e.target.closest('.food-card');
   if (!card) return;
+
+  state.planForMe = false;
+  document.getElementById('btn-plan-for-me').classList.remove('selected');
+
   const food = card.dataset.food;
   card.classList.toggle('selected');
   if (card.classList.contains('selected')) {
     if (!state.foods.includes(food)) state.foods.push(food);
   } else {
     state.foods = state.foods.filter((f) => f !== food);
+    delete state.locations[food];
   }
+  renderLocationFields();
 });
+
+document.getElementById('btn-plan-for-me').addEventListener('click', () => {
+  state.planForMe = true;
+  state.foods = [];
+  state.locations = {};
+  document.querySelectorAll('.food-card').forEach((c) => c.classList.remove('selected'));
+  document.getElementById('btn-plan-for-me').classList.add('selected');
+  renderLocationFields();
+});
+
+renderLocationFields();
 
 /* --- Navigation --- */
 document.querySelectorAll('.btn-next').forEach((btn) => {
   btn.addEventListener('click', () => {
+    if (btn.dataset.next === 'step-confirm') {
+      if (!state.planForMe && !state.foods.length) {
+        alert('Pick something yummy — or tap the blue button below! 🍽️');
+        return;
+      }
+      state.exactTime = document.getElementById('exact-time').value;
+      renderConfirmation();
+      return;
+    }
     if (!state.date) {
       alert('Pick a date first! 📅');
       return;
     }
+    state.exactTime = document.getElementById('exact-time').value;
     showStep(btn.dataset.next);
   });
 });
 
-/* --- Notifications --- */
+/* --- Plan text & confirmation --- */
 function buildPlanText() {
-  const foods = state.foods.length ? state.foods.join(', ') : 'Surprise me!';
-  return [
+  const lines = [
     `It's a date! 💌`,
     ``,
     `📅 ${formatDate(state.date)}`,
-    `⏰ ${TIME_LABELS[state.time]}`,
-    `🍽️ ${foods}`,
-  ].join('\n');
-}
+    `⏰ ${TIME_LABELS[state.time]} at ${formatExactTime(state.exactTime)}`,
+  ];
 
-function renderConfirmation(notifyResult) {
-  const foods = state.foods.length ? state.foods.join(', ') : 'Surprise me!';
-  const foodEmoji = document.querySelector('.food-card.selected')?.dataset.emoji || '🍽️';
-
-  document.getElementById('plan-list').innerHTML = `
-    <li><span class="icon">📅</span> ${formatDate(state.date)}</li>
-    <li><span class="icon">⏰</span> ${TIME_LABELS[state.time]}</li>
-    <li><span class="icon">🍽️</span> ${foods} ${foodEmoji}</li>
-  `;
-
-  const status = document.getElementById('notify-status');
-  if (notifyResult) {
-    status.classList.remove('hidden', 'success', 'error');
-    if (notifyResult.ok) {
-      status.classList.add('success');
-      status.textContent = notifyResult.message || 'Reminders sent! Check your inbox 📬';
-    } else {
-      status.classList.add('error');
-      status.textContent = notifyResult.message || 'Could not send reminders. Plan saved anyway!';
-    }
-  } else {
-    status.classList.add('hidden');
+  if (state.planForMe) {
+    lines.push(`💙 ${DEFAULT_LOCATION}`);
+    return lines.join('\n');
   }
 
+  state.foods.forEach((food) => {
+    const emoji = getFoodEmoji(food);
+    lines.push(`🍽️ ${food} ${emoji}`);
+    lines.push(`📍 ${getLocation(food)}`);
+  });
+
+  return lines.join('\n');
+}
+
+function buildPlanListHtml() {
+  const items = [
+    `<li><span class="icon">📅</span> ${formatDate(state.date)}</li>`,
+    `<li><span class="icon">⏰</span> ${TIME_LABELS[state.time]} at <strong>${formatExactTime(state.exactTime)}</strong></li>`,
+  ];
+
+  if (state.planForMe) {
+    items.push(`<li class="plan-loc plan-default-loc"><span class="icon">💙</span> ${DEFAULT_LOCATION}</li>`);
+    return items.join('');
+  }
+
+  state.foods.forEach((food) => {
+    const emoji = getFoodEmoji(food);
+    const loc = getLocation(food);
+    const locClass = loc === DEFAULT_LOCATION ? 'plan-default-loc' : '';
+    items.push(`<li><span class="icon">🍽️</span> ${food} ${emoji}</li>`);
+    items.push(`<li class="plan-loc ${locClass}"><span class="icon">📍</span> ${loc}</li>`);
+  });
+
+  return items.join('');
+}
+
+function renderConfirmation() {
+  document.getElementById('plan-list').innerHTML = buildPlanListHtml();
   showStep('step-confirm');
+  launchCelebration();
 }
 
-async function submitNotifications(formData) {
-  const payload = {
-    date: state.date.toISOString(),
-    time: state.time,
-    foods: state.foods,
-    email: formData.get('email') || '',
-    phone: formData.get('phone') || '',
-    partner_email: formData.get('partner_email') || '',
-    partner_phone: formData.get('partner_phone') || '',
-    plan_text: buildPlanText(),
-  };
+/* --- Confetti celebration --- */
+let confettiAnim = null;
 
-  const hasContact = payload.email || payload.phone || payload.partner_email || payload.partner_phone;
-  if (!hasContact) {
-    renderConfirmation(null);
-    return;
+function launchCelebration() {
+  const canvas = document.getElementById('confetti-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  if (confettiAnim) cancelAnimationFrame(confettiAnim);
+
+  const colors = ['#e91e8c', '#ff6b9d', '#ffd700', '#ff85c0', '#c2186e', '#fff'];
+  const particles = Array.from({ length: 120 }, () => ({
+    x: Math.random() * canvas.width,
+    y: -20 - Math.random() * canvas.height * 0.5,
+    w: 6 + Math.random() * 8,
+    h: 4 + Math.random() * 6,
+    color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * 360,
+    spin: (Math.random() - 0.5) * 12,
+    vy: 2 + Math.random() * 4,
+    vx: (Math.random() - 0.5) * 3,
+    shape: Math.random() > 0.5 ? 'rect' : 'heart',
+  }));
+
+  let frame = 0;
+  const maxFrames = 220;
+
+  function drawHeart(x, y, size, color) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, size * 0.3);
+    ctx.bezierCurveTo(0, 0, -size, 0, -size, size * 0.3);
+    ctx.bezierCurveTo(-size, size * 0.7, 0, size, 0, size * 1.2);
+    ctx.bezierCurveTo(0, size, size, size * 0.7, size, size * 0.3);
+    ctx.bezierCurveTo(size, 0, 0, 0, 0, size * 0.3);
+    ctx.fill();
+    ctx.restore();
   }
 
-  try {
-    const res = await fetch('/api/notify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
+  function tick() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach((p) => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.spin;
+      p.vy += 0.05;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate((p.rot * Math.PI) / 180);
+      if (p.shape === 'heart') {
+        ctx.restore();
+        drawHeart(p.x, p.y, p.w, p.color);
+      } else {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
     });
-    const data = await res.json();
-    renderConfirmation(data);
-  } catch {
-    renderConfirmation({ ok: false, message: 'Server offline — open with python server.py to enable reminders.' });
+
+    frame++;
+    if (frame < maxFrames) {
+      confettiAnim = requestAnimationFrame(tick);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
   }
+
+  tick();
 }
 
-document.getElementById('notify-form').addEventListener('submit', (e) => {
-  e.preventDefault();
-  submitNotifications(new FormData(e.target));
+window.addEventListener('resize', () => {
+  const canvas = document.getElementById('confetti-canvas');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
 });
-
-document.getElementById('skip-notify').addEventListener('click', () => renderConfirmation(null));
 
 document.getElementById('btn-copy').addEventListener('click', async () => {
   try {
