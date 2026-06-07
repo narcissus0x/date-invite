@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Will you go on a date with me? 💌</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="hearts-bg" aria-hidden="true"></div>
+
+  <!-- Step 1: The Question -->
+  <section id="step-ask" class="step active">
+    <div class="envelope-icon">💌</div>
+    <h1 class="title-tilt">Will you go on a date with me?</h1>
+    <div class="btn-group ask-buttons">
+      <button id="btn-yes" class="btn btn-yes">Yes 💗</button>
+      <button id="btn-no" class="btn btn-no">No</button>
+    </div>
+  </section>
+
+  <!-- Step 2: Date & Time -->
+  <section id="step-datetime" class="step">
+    <h1 class="title">When should our date be? 📅</h1>
+    <div class="datetime-layout">
+      <div class="calendar-card">
+        <div class="calendar-header">
+          <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+          <span id="cal-month-label"></span>
+          <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+        </div>
+        <div class="cal-weekdays">
+          <span>Su</span><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span>
+        </div>
+        <div id="cal-grid" class="cal-grid"></div>
+      </div>
+      <div class="time-panel">
+        <h2>What time?</h2>
+        <div class="time-options" id="time-options">
+          <button type="button" class="time-card selected" data-time="morning">
+            <span class="time-emoji">☀️</span>
+            <span class="time-label">Morning</span>
+            <span class="time-sub">Coffee & sunshine</span>
+          </button>
+          <button type="button" class="time-card" data-time="afternoon">
+            <span class="time-emoji">🌤️</span>
+            <span class="time-label">Afternoon</span>
+            <span class="time-sub">Lunch & stroll</span>
+          </button>
+          <button type="button" class="time-card" data-time="evening">
+            <span class="time-emoji">🌙</span>
+            <span class="time-label">Evening</span>
+            <span class="time-sub">Dinner & vibes</span>
+          </button>
+          <button type="button" class="time-card" data-time="latenight">
+            <span class="time-emoji">✨</span>
+            <span class="time-label">Late Night</span>
+            <span class="time-sub">Drinks & stars</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-yes btn-next" data-next="step-food">Next 💗</button>
+  </section>
+
+  <!-- Step 3: Food -->
+  <section id="step-food" class="step">
+    <h1 class="title">What are you feeling? 🍽️</h1>
+    <p class="subtitle">Pick as many as you like!</p>
+    <div class="food-grid" id="food-grid">
+      <button type="button" class="food-card" data-food="Pizza Night" data-emoji="🍕">🍕<span>Pizza Night</span></button>
+      <button type="button" class="food-card" data-food="Fancy Sushi" data-emoji="🍣">🍣<span>Fancy Sushi</span></button>
+      <button type="button" class="food-card" data-food="Burgers & Shakes" data-emoji="🍔">🍔<span>Burgers & Shakes</span></button>
+      <button type="button" class="food-card" data-food="Taco Tuesday" data-emoji="🌮">🌮<span>Taco Tuesday</span></button>
+      <button type="button" class="food-card" data-food="Cozy Italian" data-emoji="🍝">🍝<span>Cozy Italian</span></button>
+      <button type="button" class="food-card" data-food="Something Light" data-emoji="🥗">🥗<span>Something Light</span></button>
+      <button type="button" class="food-card selected" data-food="Coffee & Dessert" data-emoji="☕">☕<span>Coffee & Dessert</span></button>
+      <button type="button" class="food-card" data-food="Ramen Vibes" data-emoji="🍜">🍜<span>Ramen Vibes</span></button>
+    </div>
+    <button type="button" class="btn btn-yes btn-next" data-next="step-notify">Plan it! ✨</button>
+  </section>
+
+  <!-- Step 4: Notifications -->
+  <section id="step-notify" class="step">
+    <h1 class="title">Stay in the loop 💫</h1>
+    <p class="subtitle">Get a cute reminder before our date (optional)</p>
+    <form id="notify-form" class="notify-form">
+      <label>
+        <span>Your email</span>
+        <input type="email" name="email" placeholder="you@email.com" autocomplete="email">
+      </label>
+      <label>
+        <span>Your phone</span>
+        <input type="tel" name="phone" placeholder="+84 912 345 678" autocomplete="tel">
+      </label>
+      <label>
+        <span>Partner's email <small>(who planned this)</small></span>
+        <input type="email" name="partner_email" placeholder="partner@email.com">
+      </label>
+      <label>
+        <span>Partner's phone</span>
+        <input type="tel" name="partner_phone" placeholder="+84 987 654 321">
+      </label>
+      <p class="hint">Leave blank to skip reminders — you can still see the plan on the next screen.</p>
+      <button type="submit" class="btn btn-yes">Send me reminders 💌</button>
+      <button type="button" class="btn btn-ghost" id="skip-notify">Skip for now</button>
+    </form>
+  </section>
+
+  <!-- Step 5: Confirmation -->
+  <section id="step-confirm" class="step">
+    <div class="confirm-card">
+      <h1 class="title">It's a date! 💌</h1>
+      <p class="confirm-sub">I'm so excited! Here's the plan:</p>
+      <ul class="plan-list" id="plan-list"></ul>
+      <div id="notify-status" class="notify-status hidden"></div>
+      <button type="button" class="btn btn-yes" id="btn-copy">📋 Copy Details</button>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
